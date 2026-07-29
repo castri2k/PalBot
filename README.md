@@ -23,7 +23,7 @@ info cards. Data reflects the **Palworld 1.0** release (July 10, 2026).
   `owned` is a comma-separated list that autocompletes entry by entry
   (type `Lamball, cat` and it offers `Lamball, Cattiva`). Leave it blank
   and the bot assumes you can catch anything with a wild spawn. Tells you
-  when a pal simply can't be bred for — 17 species only ever breed true.
+  when a pal simply can't be bred for — 25 species only ever breed true.
 - **`/work <suitability> [min_level]`** — the best pals for a job
   (Mining, Kindling, Handiwork…), highest level first, optionally filtered
   to a minimum level.
@@ -39,6 +39,12 @@ All responses are ephemeral (only visible to the person who ran the
 command). Every result embed has a **📤 Share to channel** button that
 reposts it publicly — for paginated lists it shares whichever page is on
 screen. The shared copy is a plain embed with no buttons.
+
+Interactive views (pagination, filters, search) time out after a few
+minutes; a timed-out view greys out its own buttons instead of leaving
+live-looking controls that fail with Discord's generic "This interaction
+failed." An unexpected error while handling a command or button also gets
+a plain-language reply rather than a silent timeout.
 
 ### Reading a breeding-pair list
 
@@ -73,7 +79,7 @@ real is NP-hard. Two visible consequences:
   down deliberately so it isn't mistaken for a regression). Reachability
   is monotone — more pals never makes a target unreachable.
 - Very small starting sets give very long routes. Two common pals reach
-  Anubis in 42 steps, which is real but not advice anyone wants; the embed
+  Anubis in 51 steps, which is real but not advice anyone wants; the embed
   says so and suggests adding more pals. With a realistic 10–30 pal
   collection the median answer is one to two steps.
 
@@ -149,8 +155,9 @@ Anubis's Mining suitability went from Lv3 to Lv6), so both the roster
    ```
 
 4. Copy `.env.example` to `.env` and fill in `DISCORD_TOKEN`. Optionally
-   set `GUILD_ID` to your test server's ID for near-instant command sync
-   during development (global sync can take up to an hour to propagate).
+   set `GUILD_ID` to your test server's numeric ID for near-instant command
+   sync during development (global sync can take up to an hour to
+   propagate); leave it blank to sync globally.
 5. Run the bot:
 
    ```bash
