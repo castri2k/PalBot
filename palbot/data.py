@@ -135,17 +135,45 @@ def _all_breeding_pairs() -> dict[str, list[tuple[str, str]]]:
 
 
 _PAIRS_BY_TARGET: Optional[dict[str, list[tuple[str, str]]]] = None
+_PAIRS_BY_PARENT: Optional[dict[str, list[tuple[str, str]]]] = None
+
+
+def pairs_by_target() -> dict[str, list[tuple[str, str]]]:
+    """The whole child_id -> parent pairs table, built on first use."""
+    global _PAIRS_BY_TARGET
+    if _PAIRS_BY_TARGET is None:
+        _PAIRS_BY_TARGET = _all_breeding_pairs()
+    return _PAIRS_BY_TARGET
 
 
 def pairs_that_produce(target_id: str) -> list[tuple[str, str]]:
     """All parent pairs that produce target_id (formula-based and/or override-based)."""
-    global _PAIRS_BY_TARGET
-    if _PAIRS_BY_TARGET is None:
-        _PAIRS_BY_TARGET = _all_breeding_pairs()
+    return pairs_by_target().get(target_id, [])
 
-    return _PAIRS_BY_TARGET.get(target_id, [])
+
+def pairs_by_parent() -> dict[str, list[tuple[str, str]]]:
+    """parent_id -> [(partner_id, child_id), ...], the same table viewed from the
+    parents' side. Breeding-path search expands outward from pals you own, so it
+    needs "what can this pal make" rather than "what makes this pal".
+    """
+    global _PAIRS_BY_PARENT
+    if _PAIRS_BY_PARENT is None:
+        index: dict[str, list[tuple[str, str]]] = {pal_id: [] for pal_id in ALL_PAL_IDS}
+        for child_id, pairs in pairs_by_target().items():
+            for a_id, b_id in pairs:
+                index[a_id].append((b_id, child_id))
+                if a_id != b_id:
+                    index[b_id].append((a_id, child_id))
+        _PAIRS_BY_PARENT = index
+    return _PAIRS_BY_PARENT
+
+
+# Pals with a regular wild spawn. The default "what you can already get" set for
+# breeding-path search -- everything else needs a boss, a raid, or breeding.
+WILD_SPAWN_IDS: list[str] = [p["id"] for p in _PALS if p["regions"]]
 
 
 def warm_breeding_cache() -> None:
-    """Precompute the full pairing table up front so the first /breed lookup isn't slow."""
-    pairs_that_produce(ALL_PAL_IDS[0])
+    """Precompute the pairing tables up front so the first lookup isn't slow."""
+    pairs_by_target()
+    pairs_by_parent()

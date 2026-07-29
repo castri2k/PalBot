@@ -274,6 +274,48 @@ def egg_embed(egg_type: str, pals: list[dict], page: int = 0) -> discord.Embed:
     return embed
 
 
+PATH_PAGE_SIZE = 12
+
+
+def breeding_path_embed(
+    target: dict,
+    steps: list,
+    owned_count: int,
+    page: int = 0,
+    used_starters: list[dict] | None = None,
+) -> discord.Embed:
+    page, total_pages, start = page_bounds(len(steps), page, PATH_PAGE_SIZE)
+    chunk = steps[start : start + PATH_PAGE_SIZE]
+
+    embed = discord.Embed(title=f"Breeding path to {target['name']}", color=pal_color(target))
+    embed.description = (
+        f"**{len(steps)}** breeding step(s) from your {owned_count} pal(s)."
+        if len(steps) != 1
+        else f"**1** breeding step from your {owned_count} pal(s)."
+    )
+    if len(steps) > 8:
+        embed.description += (
+            "\nThat's a long route — add more pals to `owned` and it'll usually get much shorter."
+        )
+
+    if used_starters:
+        embed.add_field(
+            name="Starting from",
+            value=truncate_field(", ".join(p["name"] for p in used_starters)),
+            inline=False,
+        )
+
+    if chunk:
+        lines = "\n".join(
+            f"**{start + i + 1}.** {s.parent_a['name']} + {s.parent_b['name']} → **{s.child['name']}**"
+            for i, s in enumerate(chunk)
+        )
+        embed.add_field(name=f"Steps {page + 1}/{total_pages}", value=truncate_field(lines), inline=False)
+
+    embed.set_footer(text=f"{FOOTER} · shortest route found, not guaranteed minimal")
+    return embed
+
+
 def _stat_line(label: str, value_a: int, value_b: int) -> str:
     marker_a = " ⬆" if value_a > value_b else ""
     marker_b = " ⬆" if value_b > value_a else ""

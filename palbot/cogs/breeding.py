@@ -8,6 +8,7 @@ from discord.ext import commands
 
 from palbot import breeding, data, formatting
 from palbot.cogs import autocomplete
+from palbot.cogs.paginator import PaginatorView
 from palbot.cogs.pairs_view import PairsPaginatorView, ShowBreedingCombosView
 from palbot.cogs.pal_picker import PalSearchModal, SearchPromptView, start_pal_search
 
@@ -93,6 +94,25 @@ class BreedEntryView(discord.ui.View):
         await interaction.response.send_modal(PalSearchModal(PARENT_A_MODAL_TITLE, on_query_a))
 
 
+class PathView(PaginatorView):
+    def __init__(self, target: dict, steps: list, owned_count: int, used_starters: list[dict]):
+        super().__init__()
+        self.target = target
+        self.steps = steps
+        self.owned_count = owned_count
+        self.used_starters = used_starters
+        self.sync_buttons()
+
+    @property
+    def total_pages(self) -> int:
+        return max(1, (len(self.steps) + formatting.PATH_PAGE_SIZE - 1) // formatting.PATH_PAGE_SIZE)
+
+    def embed(self) -> discord.Embed:
+        return formatting.breeding_path_embed(
+            self.target, self.steps, self.owned_count, self.page, self.used_starters
+        )
+
+
 class BreedingCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -153,6 +173,84 @@ class BreedingCog(commands.Cog):
                 view=BreedEntryView(),
                 ephemeral=True,
             )
+
+
+    @app_commands.command(
+        name="path",
+        description="Work out a multi-step breeding route from the pals you own to one you want.",
+    )
+    @app_commands.describe(
+        target="The pal you're trying to breed",
+        owned="Comma-separated pals you already have (defaults to everything with a wild spawn)",
+    )
+    @app_commands.autocomplete(
+        target=autocomplete.pal_autocomplete,
+        owned=autocomplete.pal_list_autocomplete,
+    )
+    async def path(
+        self,
+        interaction: discord.Interaction,
+        target: str,
+        owned: Optional[str] = None,
+    ) -> None:
+        goal = autocomplete.resolve_pal(target)
+        if goal is None:
+            await interaction.response.send_message(autocomplete.not_found_message(target), ephemeral=True)
+            return
+
+        if owned:
+            starters, unknown = autocomplete.resolve_pal_list(owned)
+            if unknown:
+                await interaction.response.send_message(
+                    f"Couldn't find {', '.join(repr(u) for u in unknown)} in the Paldeck. "
+                    "Separate pals with commas and pick from the suggestions.",
+                    ephemeral=True,
+                )
+                return
+            if not starters:
+                await interaction.response.send_message(
+                    "Give me at least one pal in `owned`, or leave it blank to assume "
+                    "you can catch anything with a wild spawn.",
+                    ephemeral=True,
+                )
+                return
+            owned_ids = {p["id"] for p in starters}
+        else:
+            owned_ids = set(data.WILD_SPAWN_IDS)
+
+        steps = breeding.breeding_path(goal["id"], owned_ids)
+
+        if steps is None:
+            await interaction.response.send_message(
+                f"There's no breeding route to **{goal['name']}** from those pals. "
+                "Some species only ever breed true (a pair of themselves), so they have to be "
+                "caught, beaten as a boss, or hatched — no combination of other pals produces them.",
+                ephemeral=True,
+            )
+            return
+
+        if not steps:
+            await interaction.response.send_message(
+                f"You already have **{goal['name']}** — no breeding needed."
+                if owned
+                else f"**{goal['name']}** spawns in the wild, so you can just go catch one.",
+                ephemeral=True,
+            )
+            return
+
+        # The starting pals the route actually consumes -- usually far fewer than
+        # the owned set, and the genuinely actionable part of the answer.
+        produced = {step.child["id"] for step in steps}
+        used_ids = {
+            parent["id"]
+            for step in steps
+            for parent in (step.parent_a, step.parent_b)
+            if parent["id"] not in produced
+        }
+        used_starters = sorted((data.PALS_BY_ID[i] for i in used_ids), key=lambda p: p["name"])
+
+        view = PathView(goal, steps, len(owned_ids), used_starters)
+        await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

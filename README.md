@@ -18,6 +18,12 @@ info cards. Data reflects the **Palworld 1.0** release (July 10, 2026).
   habitat regions, alpha/boss spawns, where-to-obtain hints, and breeding
   (combi) rank. Includes a "Show breeding combos" button that reuses the
   `/breed` results view.
+- **`/path <target> [owned]`** — a multi-step breeding route from the pals
+  you already have to one you want: *breed A + B → C, then C + D → target*.
+  `owned` is a comma-separated list that autocompletes entry by entry
+  (type `Lamball, cat` and it offers `Lamball, Cattiva`). Leave it blank
+  and the bot assumes you can catch anything with a wild spawn. Tells you
+  when a pal simply can't be bred for — 17 species only ever breed true.
 - **`/work <suitability> [min_level]`** — the best pals for a job
   (Mining, Kindling, Handiwork…), highest level first, optionally filtered
   to a minimum level.
@@ -42,6 +48,30 @@ keep that usable:
   page you actually want.
 - **"Filter by parent"** narrows the list to combos involving a pal you
   already own, and First/Last buttons make the tail reachable.
+
+### How `/path` searches
+
+A breeding step needs *both* parents, so this isn't an ordinary shortest
+path — it's a hypergraph, and an edge only becomes usable once both of its
+parents are known-reachable. `/path` uses Knuth's generalisation of
+Dijkstra to that case: pop the cheapest pal, and relax only those pairings
+whose other parent is already settled. Around 42k pairings, a few
+milliseconds per query.
+
+The route it returns is short but **not guaranteed shortest**. The search
+minimises an *unfolded* recipe tree, which counts a pal used in two places
+twice, while the answer you see collapses those duplicates — you keep the
+pal, you don't breed it again. Minimising the collapsed step count for
+real is NP-hard. Two visible consequences:
+
+- Route length isn't monotone in `owned`: a bigger collection can
+  occasionally produce a *longer* route (`tests/test_path.py` pins this
+  down deliberately so it isn't mistaken for a regression). Reachability
+  is monotone — more pals never makes a target unreachable.
+- Very small starting sets give very long routes. Two common pals reach
+  Anubis in 42 steps, which is real but not advice anyone wants; the embed
+  says so and suggests adding more pals. With a realistic 10–30 pal
+  collection the median answer is one to two steps.
 
 ## How breeding is calculated (1.0 mechanics)
 
@@ -138,6 +168,11 @@ pytest
 - The easiest-first pair ranking is a heuristic built from rarity and
   catchability, not an in-game difficulty stat — it's meant to float
   reachable combos to the top, not to be exact.
+- `/path` returns a short route, not a provably shortest one — see above.
+- `/path`'s `owned` list stops offering autocomplete suggestions past
+  ~100 characters (roughly ten pals), which is Discord's cap on the value
+  of a single suggestion. Longer lists still work if you type or paste
+  them.
 - No "signature" passive skills or numeric Support stat — 1.0's data
   doesn't expose per-species fixed passives the way the old source did; a
   small number of pals (24/288) have a special "base support" ability
