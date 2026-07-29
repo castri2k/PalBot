@@ -9,10 +9,13 @@ guides claim ties instead go to the lower Paldeck index -- that appears to
 be outdated, but isn't independently re-verified here either, so treat
 exact ties as the least certain part of this engine.
 
-A fixed set of "special breeding combinations" override this for specific
-parent pairs (e.g. Relaxaurus + Sparkit -> Relaxaurus Lux, or a pal that's
-only obtainable by pairing two of itself) and take priority over the
-formula. Source: data/breeding_overrides.json (see scripts/build_data.py).
+Two of the same species always breed true, regardless of the formula --
+that rule sits above everything else.
+
+A fixed set of "special breeding combinations" override the formula for
+specific parent pairs (e.g. Relaxaurus + Sparkit -> Relaxaurus Lux, or a
+pal that's only obtainable by pairing two of itself) and take priority
+over it. Source: data/breeding_overrides.json (see scripts/build_data.py).
 """
 
 from __future__ import annotations
@@ -30,6 +33,14 @@ def _tie_break_key(pal: dict) -> int:
 
 
 def compute_child_id(pal_a_id: str, pal_b_id: str) -> str:
+    if pal_a_id == pal_b_id:
+        # Same-species pairs always breed true in-game. The formula already
+        # gets this right for pals in the breedable pool (the target rank lands
+        # exactly on the parent's own rank), but override-only variants are
+        # excluded from the pool, so without this rule two Incineram Noct
+        # would "produce" a Mammorest.
+        return pal_a_id
+
     override = data.override_child_for_pair(pal_a_id, pal_b_id)
     if override:
         return override

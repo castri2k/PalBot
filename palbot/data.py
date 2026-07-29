@@ -55,6 +55,14 @@ for _pal in _PALS:
 
 EGG_TYPES: list[str] = sorted(_PALS_BY_EGG)
 
+# Item -> pals that drop it, for /drops reverse lookup.
+_PALS_BY_DROP: dict[str, list[dict]] = {}
+for _pal in _PALS:
+    for _item in _pal["drops"]:
+        _PALS_BY_DROP.setdefault(_item, []).append(_pal)
+
+DROP_ITEMS: list[str] = sorted(_PALS_BY_DROP)
+
 
 def all_pals() -> list[dict]:
     return _PALS
@@ -100,17 +108,36 @@ def pals_from_egg(egg_type: str) -> list[dict]:
     return sorted(matches, key=lambda p: (-RARITY_ORDER.get(p["rarity"], 0), p["name"]))
 
 
-def search_eggs(query: str, limit: Optional[int] = None) -> list[str]:
-    """Case-insensitive egg-type search, prefix matches ranked above substring."""
+def _search_strings(options: list[str], query: str, limit: Optional[int]) -> list[str]:
+    """Case-insensitive search over a string list, prefix matches ranked above substring."""
     q = query.strip().lower()
     if not q:
-        results = list(EGG_TYPES)
+        results = list(options)
     else:
-        prefix = [e for e in EGG_TYPES if e.lower().startswith(q)]
-        substring = [e for e in EGG_TYPES if q in e.lower() and not e.lower().startswith(q)]
+        prefix = [o for o in options if o.lower().startswith(q)]
+        substring = [o for o in options if q in o.lower() and not o.lower().startswith(q)]
         results = prefix + substring
 
     return results[:limit] if limit else results
+
+
+def search_eggs(query: str, limit: Optional[int] = None) -> list[str]:
+    return _search_strings(EGG_TYPES, query, limit)
+
+
+def search_drops(query: str, limit: Optional[int] = None) -> list[str]:
+    return _search_strings(DROP_ITEMS, query, limit)
+
+
+def pals_that_drop(item: str) -> list[dict]:
+    """Pals that drop the given item, easiest to farm (commonest) first.
+
+    Opposite sort direction from eggs on purpose: an egg list answers "what's
+    the best thing I could hatch", a drop list answers "what should I go kill
+    for this item" -- and there the common pal is the useful answer.
+    """
+    matches = _PALS_BY_DROP.get(item, [])
+    return sorted(matches, key=lambda p: (RARITY_ORDER.get(p["rarity"], 0), p["name"]))
 
 
 def _all_breeding_pairs() -> dict[str, list[tuple[str, str]]]:

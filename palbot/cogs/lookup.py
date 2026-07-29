@@ -1,4 +1,4 @@
-"""Reference lookups that aren't about breeding: /work, /egg and /compare."""
+"""Reference lookups that aren't about breeding: /work, /egg, /drops and /compare."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from discord.ext import commands
 
 from palbot import data, formatting
 from palbot.cogs import autocomplete
+from palbot.cogs.base_view import ShareOnlyView
 from palbot.cogs.paginator import PaginatorView
 
 # Discord caps a command option at 25 static choices; the 12 work types fit,
@@ -52,6 +53,7 @@ class LookupCog(commands.Cog):
         view = ListPaginatorView(
             pals, lambda items, page: formatting.work_embed(work_key, items, min_level, page)
         )
+        view.bind(interaction)
         await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)
 
     @app_commands.command(name="egg", description="Show which pals can hatch from an egg type.")
@@ -69,6 +71,25 @@ class LookupCog(commands.Cog):
 
         pals = data.pals_from_egg(resolved)
         view = ListPaginatorView(pals, lambda items, page: formatting.egg_embed(resolved, items, page))
+        view.bind(interaction)
+        await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)
+
+    @app_commands.command(name="drops", description="Find which pals drop an item, easiest to farm first.")
+    @app_commands.describe(item="The item you're farming, e.g. High Quality Pal Oil")
+    @app_commands.autocomplete(item=autocomplete.drop_autocomplete)
+    async def drops(self, interaction: discord.Interaction, item: str) -> None:
+        resolved = autocomplete.resolve_drop(item)
+        if resolved is None:
+            await interaction.response.send_message(
+                f"Couldn't find a drop item matching '{item}'. "
+                "Try typing part of the name and picking a suggestion.",
+                ephemeral=True,
+            )
+            return
+
+        pals = data.pals_that_drop(resolved)
+        view = ListPaginatorView(pals, lambda items, page: formatting.drops_embed(resolved, items, page))
+        view.bind(interaction)
         await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)
 
     @app_commands.command(name="compare", description="Compare two pals' stats and work suitability side by side.")
@@ -86,9 +107,10 @@ class LookupCog(commands.Cog):
                 )
                 return
 
-        await interaction.response.send_message(
-            embed=formatting.compare_embed(first, second), ephemeral=True
-        )
+        embed = formatting.compare_embed(first, second)
+        view = ShareOnlyView(embed)
+        view.bind(interaction)
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

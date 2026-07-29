@@ -22,6 +22,20 @@ def test_self_breeding_common_pal_returns_itself():
     assert child["id"] == lamball
 
 
+def test_self_breeding_override_only_variant_breeds_true():
+    # Incineram Noct is only ever produced by its override pair, so it's
+    # excluded from the formula pool -- without an explicit breed-true rule
+    # the formula would map two of them to a completely different pal.
+    noct = pal_id("Incineram Noct")
+    child = breeding.compute_child(noct, noct)
+    assert child["id"] == noct
+
+
+def test_every_species_breeds_true_with_itself():
+    for pal in data.all_pals():
+        assert breeding.compute_child_id(pal["id"], pal["id"]) == pal["id"]
+
+
 def test_override_child_excluded_from_formula_pool():
     # Relaxaurus Lux can only be produced via its unique combination, never
     # as the "closest combi rank" result of an unrelated pairing.

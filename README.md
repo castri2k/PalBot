@@ -29,16 +29,20 @@ info cards. Data reflects the **Palworld 1.0** release (July 10, 2026).
   to a minimum level.
 - **`/egg <egg_type>`** — which pals can hatch from an egg type, rarest
   first.
+- **`/drops <item>`** — which pals drop an item, commonest (easiest to
+  farm) first. Pals that also produce the item at a Ranch are marked 🧺.
 - **`/compare <pal_a> <pal_b>`** — two pals side by side: stats and work
   suitability with the winner marked, plus what they produce if you breed
   them.
 
 All responses are ephemeral (only visible to the person who ran the
-command).
+command). Every result embed has a **📤 Share to channel** button that
+reposts it publicly — for paginated lists it shares whichever page is on
+screen. The shared copy is a plain embed with no buttons.
 
 ### Reading a breeding-pair list
 
-Some pals have a *lot* of valid parent pairs — Felbat has 1175. Two things
+Some pals have a *lot* of valid parent pairs — Felbat has 1172. Two things
 keep that usable:
 
 - **Pairs are ranked easiest-first.** The ordering scores each parent by
@@ -74,6 +78,9 @@ real is NP-hard. Two visible consequences:
   collection the median answer is one to two steps.
 
 ## How breeding is calculated (1.0 mechanics)
+
+Two of the same species always breed true — a pair of Incineram Noct
+produces Incineram Noct, full stop. That rule sits above everything below.
 
 Every pal has a hidden **Combi Rank**. Given two parents, the target rank
 is `floor((rankA + rankB + 1) / 2)`, and the resulting pal is whichever pal
@@ -160,11 +167,15 @@ pytest
 ## Known limitations
 
 - No hosting/deployment setup yet — this covers running the bot locally.
-- No pal artwork/thumbnails, flavor-text descriptions, item drop
-  rates/quantities, or price — the current data source doesn't track
-  these (the previous source had some of them, but for pre-1.0 content
-  only). `/pal` simply omits the description when there isn't one rather
-  than printing a placeholder.
+- No flavor-text descriptions, item drop rates/quantities, or price — the
+  current data source doesn't track these (the previous source had some
+  of them, but for pre-1.0 content only). `/pal` simply omits the
+  description when there isn't one rather than printing a placeholder.
+- Pal thumbnails are hotlinked from palworld.wiki.gg (one of the
+  dataset's own sources) by its `Special:FilePath/<Name>_icon.png`
+  naming convention, since the dataset carries no image data. If a name
+  ever stops matching the wiki's file name, that embed just renders
+  without a thumbnail.
 - The easiest-first pair ranking is a heuristic built from rarity and
   catchability, not an in-game difficulty stat — it's meant to float
   reachable combos to the top, not to be exact.
