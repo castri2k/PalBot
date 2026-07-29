@@ -42,7 +42,34 @@ def compute_child(pal_a_id: str, pal_b_id: str) -> dict:
     return data.PALS_BY_ID[compute_child_id(pal_a_id, pal_b_id)]
 
 
+def _parent_cost(pal: dict) -> int:
+    """Rough "how much work is it to get one of these" score. Lower is easier."""
+    cost = data.RARITY_ORDER.get(pal["rarity"], 2) * 10
+    if not pal["regions"] and not pal["get_via"]:
+        # Can't be caught anywhere in the world, so it has to be bred or hatched
+        # first -- a whole extra step before this pair is even usable.
+        cost += 15
+    return cost
+
+
+def pair_difficulty_key(pair: tuple[dict, dict]) -> tuple:
+    """Sort key ranking parent pairs from easiest to hardest to actually assemble."""
+    pal_a, pal_b = pair
+    cost = _parent_cost(pal_a) + _parent_cost(pal_b)
+    if pal_a["id"] == pal_b["id"]:
+        # Only one species to track down, and any two of them will do.
+        cost -= 5
+    # Higher combi rank means more common/lower-tier, so prefer it as a tiebreak.
+    return (cost, -(pal_a["combi_rank"] + pal_b["combi_rank"]), pal_a["name"], pal_b["name"])
+
+
 def find_pairs_for_target(target_id: str) -> list[tuple[dict, dict]]:
-    """All parent pairs that produce the given target pal, as (pal_a, pal_b) dicts."""
+    """All parent pairs that produce the given target pal, easiest parents first.
+
+    Long lists are the norm here (some pals have >1000 valid pairs), so the
+    ordering matters more than the completeness -- page 1 should be the page
+    you actually want.
+    """
     pairs = data.pairs_that_produce(target_id)
-    return [(data.PALS_BY_ID[a], data.PALS_BY_ID[b]) for a, b in pairs]
+    resolved = [(data.PALS_BY_ID[a], data.PALS_BY_ID[b]) for a, b in pairs]
+    return sorted(resolved, key=pair_difficulty_key)

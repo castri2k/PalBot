@@ -29,16 +29,25 @@ class PalSearchModal(discord.ui.Modal):
         await self._on_query(interaction, str(self.query.value))
 
 
-class NoMatchView(discord.ui.View):
-    def __init__(self, modal_title: str, on_picked: OnPicked):
+class SearchPromptView(discord.ui.View):
+    """A button that (re)opens the pal search modal.
+
+    Used both to recover from a no-match search and to kick off a search from a
+    message, which a slash command can't do directly -- a modal opened as a
+    command's first response has no message behind it for the submit handler to
+    edit.
+    """
+
+    def __init__(self, modal_title: str, on_picked: OnPicked, label: str = "Search again"):
         super().__init__(timeout=120)
         self.modal_title = modal_title
         self.on_picked = on_picked
+        self.search.label = label
 
-    @discord.ui.button(label="Search again", style=discord.ButtonStyle.primary)
-    async def retry(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    @discord.ui.button(style=discord.ButtonStyle.primary, emoji="🔎")
+    async def search(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         async def on_query(inter: discord.Interaction, query: str) -> None:
-            await start_pal_search(inter, query, self.on_picked)
+            await start_pal_search(inter, query, self.on_picked, self.modal_title)
 
         await interaction.response.send_modal(PalSearchModal(self.modal_title, on_query))
 
@@ -104,7 +113,7 @@ async def start_pal_search(
     """Runs a search from a submitted modal query and edits the original message with results."""
     matches = data.search_pals(query)
     if not matches:
-        view = NoMatchView(modal_title, on_picked)
+        view = SearchPromptView(modal_title, on_picked)
         await interaction.response.edit_message(
             content=f"No pal found matching '{query}'. Try a different spelling.",
             embed=None,

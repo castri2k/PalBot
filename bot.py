@@ -13,7 +13,7 @@ load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
 
-EXTENSIONS = ["palbot.cogs.pal_info", "palbot.cogs.breeding"]
+EXTENSIONS = ["palbot.cogs.pal_info", "palbot.cogs.breeding", "palbot.cogs.lookup"]
 
 
 class PalBot(commands.Bot):

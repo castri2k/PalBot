@@ -17,6 +17,10 @@ with open(DATA_DIR / "breeding_overrides.json", encoding="utf-8") as f:
 
 PALS_BY_ID: dict[str, dict] = {p["id"]: p for p in _PALS}
 
+# Ascending scarcity. Used to rank breeding pairs by how hard the parents are to
+# come by, and to sort egg hatch lists best-first.
+RARITY_ORDER: dict[str, int] = {"Common": 0, "Rare": 1, "Epic": 2, "Legendary": 3}
+
 # Pals that can only be produced by a specific override pair, never by the
 # combi-rank formula, mirroring the source game/API's exclusion rule.
 OVERRIDE_CHILD_IDS: set[str] = {o["child"] for o in _OVERRIDES}
@@ -30,6 +34,26 @@ _OVERRIDE_BY_PAIR: dict[frozenset[str], str] = {
 BREEDABLE_POOL: list[dict] = [p for p in _PALS if p["id"] not in OVERRIDE_CHILD_IDS]
 
 ALL_PAL_IDS: list[str] = [p["id"] for p in _PALS]
+
+# Every work suitability key that at least one pal actually has, ordered by how
+# many pals have it. Drives the /work command's choice list, so it stays correct
+# if a game update adds or drops a work type.
+WORK_KEYS: list[str] = sorted(
+    {key for p in _PALS for key in p["work_suitability"]},
+    key=lambda key: -sum(1 for p in _PALS if key in p["work_suitability"]),
+)
+
+# Derived rather than hardcoded: 1.0 pushed the ceiling past the familiar Lv4/5
+# (Anubis mines at Lv6), and a future update could move it again.
+MAX_WORK_LEVEL: int = max(level for p in _PALS for level in p["work_suitability"].values())
+
+# Egg type -> pals that hatch from it, best (rarest) first.
+_PALS_BY_EGG: dict[str, list[dict]] = {}
+for _pal in _PALS:
+    for _egg in _pal["eggs"]:
+        _PALS_BY_EGG.setdefault(_egg, []).append(_pal)
+
+EGG_TYPES: list[str] = sorted(_PALS_BY_EGG)
 
 
 def all_pals() -> list[dict]:
@@ -60,6 +84,31 @@ def search_pals(query: str, limit: Optional[int] = None) -> list[dict]:
             elif q in name:
                 substring.append(p)
         results = exact + prefix + substring
+
+    return results[:limit] if limit else results
+
+
+def pals_with_work(work_key: str, min_level: int = 1) -> list[dict]:
+    """Pals that can do the given job at min_level or better, highest level first."""
+    matches = [p for p in _PALS if p["work_suitability"].get(work_key, 0) >= min_level]
+    return sorted(matches, key=lambda p: (-p["work_suitability"][work_key], p["name"]))
+
+
+def pals_from_egg(egg_type: str) -> list[dict]:
+    """Pals that hatch from the given egg type, rarest first."""
+    matches = _PALS_BY_EGG.get(egg_type, [])
+    return sorted(matches, key=lambda p: (-RARITY_ORDER.get(p["rarity"], 0), p["name"]))
+
+
+def search_eggs(query: str, limit: Optional[int] = None) -> list[str]:
+    """Case-insensitive egg-type search, prefix matches ranked above substring."""
+    q = query.strip().lower()
+    if not q:
+        results = list(EGG_TYPES)
+    else:
+        prefix = [e for e in EGG_TYPES if e.lower().startswith(q)]
+        substring = [e for e in EGG_TYPES if q in e.lower() and not e.lower().startswith(q)]
+        results = prefix + substring
 
     return results[:limit] if limit else results
 
