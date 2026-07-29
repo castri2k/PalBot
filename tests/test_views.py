@@ -1,7 +1,8 @@
-"""Tests for the interactive view state (pagination and the parent filter)."""
+"""Tests for the interactive view state (pagination, the parent filter, sharing)."""
 
 from palbot import breeding, data, formatting
-from palbot.cogs.pairs_view import PairsPaginatorView
+from palbot.cogs.base_view import ShareButton, ShareOnlyView
+from palbot.cogs.pairs_view import PairsPaginatorView, ShowBreedingCombosView
 
 
 def pal_id(name: str) -> str:
@@ -67,7 +68,25 @@ def test_short_pair_list_hides_navigation_and_filter_controls():
         data.PALS_BY_ID[target_id], breeding.find_pairs_for_target(target_id)
     )
     assert len(view.pairs) <= formatting.PAIRS_PAGE_SIZE
-    assert view.children == []
+    # Everything page-related is gone; sharing stays -- it isn't about paging.
+    assert [type(item) for item in view.children] == [ShareButton]
+
+
+def test_every_paginator_offers_a_share_button_with_the_current_page():
+    view = big_view()
+    buttons = [item for item in view.children if isinstance(item, ShareButton)]
+    assert len(buttons) == 1
+    shared = buttons[0]._get_embed()
+    assert shared.title == view.embed().title
+
+
+def test_share_only_view_and_combos_view_share_the_given_embed():
+    pal = data.PALS_BY_ID[pal_id("Lamball")]
+    embed = formatting.pal_embed(pal)
+    for view in (ShareOnlyView(embed), ShowBreedingCombosView(pal["id"], embed)):
+        buttons = [item for item in view.children if isinstance(item, ShareButton)]
+        assert len(buttons) == 1
+        assert buttons[0]._get_embed() is embed
 
 
 def test_embed_reports_the_unfiltered_total_alongside_the_filtered_one():

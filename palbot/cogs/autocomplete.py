@@ -48,6 +48,21 @@ def resolve_egg(value: str) -> Optional[str]:
     return matches[0] if matches else None
 
 
+async def drop_autocomplete(
+    interaction: discord.Interaction, current: str
+) -> list[app_commands.Choice[str]]:
+    matches = data.search_drops(current, limit=AUTOCOMPLETE_LIMIT)
+    return [app_commands.Choice(name=item, value=item) for item in matches]
+
+
+def resolve_drop(value: str) -> Optional[str]:
+    """Turn an autocomplete value or typed text into a known drop item."""
+    if value in data.DROP_ITEMS:
+        return value
+    matches = data.search_drops(value, limit=1)
+    return matches[0] if matches else None
+
+
 # Discord rejects a choice whose value is longer than this, which caps how long
 # an owned-pal list can grow while still being autocompletable.
 CHOICE_VALUE_LIMIT = 100

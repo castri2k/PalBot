@@ -13,7 +13,7 @@ from __future__ import annotations
 import discord
 
 from palbot import breeding, data, formatting
-from palbot.cogs.base_view import BaseView
+from palbot.cogs.base_view import BaseView, ShareButton
 from palbot.cogs.paginator import PaginatorView
 
 
@@ -90,11 +90,12 @@ class PairsPaginatorView(PaginatorView):
 
 
 class ShowBreedingCombosView(BaseView):
-    """A 'Show breeding combos' button attachable to any pal-overview embed."""
+    """'Show breeding combos' and 'Share' buttons attachable to any pal-overview embed."""
 
-    def __init__(self, pal_id: str):
+    def __init__(self, pal_id: str, embed: discord.Embed):
         super().__init__(timeout=180)
         self.pal_id = pal_id
+        self.add_item(ShareButton(lambda: embed))
 
     @discord.ui.button(label="Show breeding combos", style=discord.ButtonStyle.primary, emoji="🥚")
     async def show_combos(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:

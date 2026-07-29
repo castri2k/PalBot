@@ -11,13 +11,15 @@ from __future__ import annotations
 
 import discord
 
-from palbot.cogs.base_view import BaseView
+from palbot.cogs.base_view import BaseView, ShareButton
 
 
 class PaginatorView(BaseView):
     def __init__(self, page: int = 0, timeout: float | None = 180):
         super().__init__(timeout=timeout)
         self.page = page
+        # Deferred with a lambda: shares whichever page is on screen when clicked.
+        self.add_item(ShareButton(lambda: self.embed(), row=0))
 
     @property
     def total_pages(self) -> int:

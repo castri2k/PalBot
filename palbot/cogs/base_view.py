@@ -15,6 +15,7 @@ Two behaviours every view here wants:
 from __future__ import annotations
 
 import traceback
+from typing import Callable
 
 import discord
 
@@ -57,3 +58,35 @@ class BaseView(discord.ui.View):
                 await interaction.response.send_message(ERROR_MESSAGE, ephemeral=True)
         except discord.HTTPException:
             pass
+
+
+class ShareButton(discord.ui.Button):
+    """Reposts the view's current embed publicly to the channel.
+
+    Every command reply is ephemeral by design; this is the escape hatch for
+    showing a result to the rest of the server. The shared copy is a plain
+    embed with no controls -- the interactive view stays private to whoever
+    ran the command. `get_embed` is called at click time so paginated views
+    share the page currently on screen.
+    """
+
+    def __init__(self, get_embed: Callable[[], discord.Embed], row: int = 0):
+        super().__init__(
+            label="Share to channel", emoji="📤", style=discord.ButtonStyle.secondary, row=row
+        )
+        self._get_embed = get_embed
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await interaction.response.send_message(
+            content=f"📤 Shared by **{interaction.user.display_name}**",
+            embed=self._get_embed(),
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+
+class ShareOnlyView(BaseView):
+    """A lone share button, for embeds that need no other controls."""
+
+    def __init__(self, embed: discord.Embed):
+        super().__init__(timeout=180)
+        self.add_item(ShareButton(lambda: embed))

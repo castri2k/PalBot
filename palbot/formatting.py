@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import quote
 
 import discord
 
@@ -85,6 +86,18 @@ def pal_color(pal: dict) -> discord.Color:
     return TYPE_COLORS.get(pal["types"][0], DEFAULT_COLOR)
 
 
+# Paldeck icons by the wiki's stable Special:FilePath naming convention
+# (palworld.wiki.gg is one of the dataset's two scraped sources). Built at
+# render time from the pal's display name -- the dataset carries no image
+# data of its own. If a name ever stops matching the wiki's file name,
+# Discord just shows the embed without a thumbnail.
+ICON_URL_BASE = "https://palworld.wiki.gg/wiki/Special:FilePath/"
+
+
+def pal_icon_url(pal: dict) -> str:
+    return ICON_URL_BASE + quote(f"{pal['name'].replace(' ', '_')}_icon.png")
+
+
 def pal_embed(pal: dict) -> discord.Embed:
     # The 1.0 dataset carries no flavour text, so only set a description when a
     # future refresh actually supplies one -- an unconditional "No description
@@ -94,6 +107,7 @@ def pal_embed(pal: dict) -> discord.Embed:
         description=clean_text(pal.get("description", "")) or None,
         color=pal_color(pal),
     )
+    embed.set_thumbnail(url=pal_icon_url(pal))
     embed.add_field(name="Type", value=" / ".join(pal["types"]) or "Unknown", inline=True)
     embed.add_field(name="Rarity", value=str(pal["rarity"]), inline=True)
     embed.add_field(name="Size", value=pal["size"], inline=True)
@@ -218,6 +232,7 @@ def breeding_pairs_embed(
         description=description,
         color=pal_color(target),
     )
+    embed.set_thumbnail(url=pal_icon_url(target))
     if parent_filter:
         embed.add_field(name="Filter", value=f"parent contains `{parent_filter}`", inline=False)
     if chunk:
@@ -274,6 +289,36 @@ def egg_embed(egg_type: str, pals: list[dict], page: int = 0) -> discord.Embed:
     return embed
 
 
+def drops_embed(item: str, pals: list[dict], page: int = 0) -> discord.Embed:
+    page, total_pages, start = page_bounds(len(pals), page, LIST_PAGE_SIZE)
+    chunk = pals[start : start + LIST_PAGE_SIZE]
+
+    embed = discord.Embed(
+        title=f"Who drops {item}",
+        description=(
+            f"**{len(pals)}** pal(s) drop {item}, commonest (easiest to farm) first."
+            if pals
+            else f"No pal drops {item} in the current dataset."
+        ),
+        color=DEFAULT_COLOR,
+    )
+    if chunk:
+        lines = "\n".join(
+            f"**{p['name']}** `{RARITY_SHORT.get(p['rarity'], '?')}` · {'/'.join(p['types'])}"
+            + (" 🧺" if item in p["ranch_produce"] else "")
+            for p in chunk
+        )
+        embed.add_field(name=f"Page {page + 1}/{total_pages}", value=truncate_field(lines), inline=False)
+    if any(item in p["ranch_produce"] for p in pals):
+        embed.add_field(
+            name="🧺 Ranch",
+            value="Marked pals also produce this at a Ranch — no combat needed.",
+            inline=False,
+        )
+    embed.set_footer(text=FOOTER)
+    return embed
+
+
 PATH_PAGE_SIZE = 12
 
 
@@ -288,6 +333,7 @@ def breeding_path_embed(
     chunk = steps[start : start + PATH_PAGE_SIZE]
 
     embed = discord.Embed(title=f"Breeding path to {target['name']}", color=pal_color(target))
+    embed.set_thumbnail(url=pal_icon_url(target))
     embed.description = (
         f"**{len(steps)}** breeding step(s) from your {owned_count} pal(s)."
         if len(steps) != 1

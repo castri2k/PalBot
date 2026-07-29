@@ -94,6 +94,50 @@ def test_compare_embed_reports_the_pair_offspring():
     assert "Relaxaurus Lux" in offspring
 
 
+def test_pals_that_drop_lists_commonest_first():
+    pals = data.pals_that_drop("High Quality Pal Oil")
+    assert pals
+    ranks = [data.RARITY_ORDER[p["rarity"]] for p in pals]
+    assert ranks == sorted(ranks)
+    assert all("High Quality Pal Oil" in p["drops"] for p in pals)
+
+
+def test_every_drop_item_round_trips_through_the_pals_that_drop_it():
+    for item in data.DROP_ITEMS:
+        assert data.pals_that_drop(item), item
+
+
+def test_search_drops_ranks_prefix_matches_first():
+    results = data.search_drops("high quality")
+    assert results[0] == "High Quality Cloth"
+    assert "High Quality Pal Oil" in results
+
+
+def test_resolve_drop_accepts_an_exact_item_or_partial_text():
+    assert autocomplete.resolve_drop("Wool") == "Wool"
+    assert autocomplete.resolve_drop("pal oil") is not None
+    assert autocomplete.resolve_drop("definitely not an item") is None
+
+
+def test_drops_embed_marks_ranch_producers():
+    embed = formatting.drops_embed("Wool", data.pals_that_drop("Wool"))
+    page_field = next(f for f in embed.fields if f.name.startswith("Page"))
+    assert "🧺" in page_field.value  # Lamball ranch-produces Wool
+    assert any(f.name == "🧺 Ranch" for f in embed.fields)
+
+
+def test_pal_icon_url_uses_the_wiki_file_name_convention():
+    lamball = data.PALS_BY_ID[pal_id("Lamball")]
+    noct = data.PALS_BY_ID[pal_id("Incineram Noct")]
+    assert formatting.pal_icon_url(lamball).endswith("/Lamball_icon.png")
+    assert formatting.pal_icon_url(noct).endswith("/Incineram_Noct_icon.png")
+
+
+def test_pal_embed_carries_an_icon_thumbnail():
+    embed = formatting.pal_embed(data.PALS_BY_ID[pal_id("Lamball")])
+    assert embed.thumbnail.url == formatting.pal_icon_url(data.PALS_BY_ID[pal_id("Lamball")])
+
+
 def test_max_work_level_matches_the_dataset():
     assert data.MAX_WORK_LEVEL == max(
         level for p in data.all_pals() for level in p["work_suitability"].values()

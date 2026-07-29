@@ -34,7 +34,7 @@ async def send_child_for_parents(
     pal_a, pal_b = data.get_pal(pal_a_id), data.get_pal(pal_b_id)
     child = breeding.compute_child(pal_a_id, pal_b_id)
     embed = formatting.breeding_result_embed(pal_a, pal_b, child)
-    view = ShowBreedingCombosView(child["id"])
+    view = ShowBreedingCombosView(child["id"], embed)
     view.bind(interaction)
     if edit:
         await interaction.response.edit_message(content=None, embed=embed, view=view)
