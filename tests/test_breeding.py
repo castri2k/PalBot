@@ -68,3 +68,35 @@ def test_total_pal_count_reflects_1_0_roster():
     # elemental/regional variants; regression guard against silently
     # reverting to a stale pre-1.0 dataset (137 pals).
     assert len(data.all_pals()) == 288
+
+
+def test_pairs_are_sorted_easiest_parents_first():
+    pairs = breeding.find_pairs_for_target(pal_id("Felbat"))
+    costs = [breeding.pair_difficulty_key(p) for p in pairs]
+    assert costs == sorted(costs)
+
+
+def test_easiest_pair_uses_commoner_parents_than_the_hardest():
+    # The whole point of the ordering: page 1 should be reachable parents, not
+    # a Legendary pairing buried 50 pages from the alphabetical tail.
+    pairs = breeding.find_pairs_for_target(pal_id("Felbat"))
+    rarity = lambda pair: sum(data.RARITY_ORDER[p["rarity"]] for p in pair)
+    assert rarity(pairs[0]) < rarity(pairs[-1])
+
+
+def test_self_pair_is_preferred_over_an_equally_rare_two_species_pair():
+    # Needing two of one common species beats needing one each of two.
+    same = data.PALS_BY_ID[pal_id("Lamball")]
+    other = data.PALS_BY_ID[pal_id("Cattiva")]
+    assert data.RARITY_ORDER[same["rarity"]] == data.RARITY_ORDER[other["rarity"]]
+    assert breeding.pair_difficulty_key((same, same)) < breeding.pair_difficulty_key((same, other))
+
+
+def test_sorting_preserves_the_full_pair_set():
+    target_id = pal_id("Lamball")
+    sorted_pairs = breeding.find_pairs_for_target(target_id)
+    raw_pairs = data.pairs_that_produce(target_id)
+    assert len(sorted_pairs) == len(raw_pairs)
+    assert {frozenset((a["id"], b["id"])) for a, b in sorted_pairs} == {
+        frozenset(pair) for pair in raw_pairs
+    }

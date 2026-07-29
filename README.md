@@ -5,19 +5,73 @@ info cards. Data reflects the **Palworld 1.0** release (July 10, 2026).
 
 ## Commands
 
-- **`/breed`** — opens an ephemeral, click-through flow. Choose either:
-  - **"I have a pal in mind"** — search for a pal, then see every parent
-    pair that can produce it (paginated if there are a lot).
-  - **"Show me what two pals give me"** — pick two parent pals and see the
-    resulting offspring.
+- **`/breed [target] [parent_a] [parent_b]`** — every argument
+  autocompletes, and every argument is optional:
+  - **`target:`** — see every parent pair that produces that pal.
+  - **`parent_a:` + `parent_b:`** — see what those two produce.
+  - **one parent only** — the bot asks for the other one.
+  - **no arguments** — falls back to the original click-through flow
+    ("I have a pal in mind" / "Show me what two pals give me").
 - **`/pal <name>`** — autocompletes as you type and shows a full overview:
   types, rarity, base stats, work suitability, partner skill, active skill
   list (power/cooldown/level learned), drops, ranch produce, egg type,
-  where-to-obtain hints, and breeding (combi) rank. Includes a "Show
-  breeding combos" button that reuses the `/breed` results view.
+  habitat regions, alpha/boss spawns, where-to-obtain hints, and breeding
+  (combi) rank. Includes a "Show breeding combos" button that reuses the
+  `/breed` results view.
+- **`/path <target> [owned]`** — a multi-step breeding route from the pals
+  you already have to one you want: *breed A + B → C, then C + D → target*.
+  `owned` is a comma-separated list that autocompletes entry by entry
+  (type `Lamball, cat` and it offers `Lamball, Cattiva`). Leave it blank
+  and the bot assumes you can catch anything with a wild spawn. Tells you
+  when a pal simply can't be bred for — 17 species only ever breed true.
+- **`/work <suitability> [min_level]`** — the best pals for a job
+  (Mining, Kindling, Handiwork…), highest level first, optionally filtered
+  to a minimum level.
+- **`/egg <egg_type>`** — which pals can hatch from an egg type, rarest
+  first.
+- **`/compare <pal_a> <pal_b>`** — two pals side by side: stats and work
+  suitability with the winner marked, plus what they produce if you breed
+  them.
 
 All responses are ephemeral (only visible to the person who ran the
 command).
+
+### Reading a breeding-pair list
+
+Some pals have a *lot* of valid parent pairs — Felbat has 1175. Two things
+keep that usable:
+
+- **Pairs are ranked easiest-first.** The ordering scores each parent by
+  rarity, penalises parents that can't be caught in the wild at all (they'd
+  need their own breeding step first), and favours "two of the same
+  species" pairs since that's only one pal to track down. Page 1 is the
+  page you actually want.
+- **"Filter by parent"** narrows the list to combos involving a pal you
+  already own, and First/Last buttons make the tail reachable.
+
+### How `/path` searches
+
+A breeding step needs *both* parents, so this isn't an ordinary shortest
+path — it's a hypergraph, and an edge only becomes usable once both of its
+parents are known-reachable. `/path` uses Knuth's generalisation of
+Dijkstra to that case: pop the cheapest pal, and relax only those pairings
+whose other parent is already settled. Around 42k pairings, a few
+milliseconds per query.
+
+The route it returns is short but **not guaranteed shortest**. The search
+minimises an *unfolded* recipe tree, which counts a pal used in two places
+twice, while the answer you see collapses those duplicates — you keep the
+pal, you don't breed it again. Minimising the collapsed step count for
+real is NP-hard. Two visible consequences:
+
+- Route length isn't monotone in `owned`: a bigger collection can
+  occasionally produce a *longer* route (`tests/test_path.py` pins this
+  down deliberately so it isn't mistaken for a regression). Reachability
+  is monotone — more pals never makes a target unreachable.
+- Very small starting sets give very long routes. Two common pals reach
+  Anubis in 42 steps, which is real but not advice anyone wants; the embed
+  says so and suggests adding more pals. With a realistic 10–30 pal
+  collection the median answer is one to two steps.
 
 ## How breeding is calculated (1.0 mechanics)
 
@@ -109,7 +163,16 @@ pytest
 - No pal artwork/thumbnails, flavor-text descriptions, item drop
   rates/quantities, or price — the current data source doesn't track
   these (the previous source had some of them, but for pre-1.0 content
-  only).
+  only). `/pal` simply omits the description when there isn't one rather
+  than printing a placeholder.
+- The easiest-first pair ranking is a heuristic built from rarity and
+  catchability, not an in-game difficulty stat — it's meant to float
+  reachable combos to the top, not to be exact.
+- `/path` returns a short route, not a provably shortest one — see above.
+- `/path`'s `owned` list stops offering autocomplete suggestions past
+  ~100 characters (roughly ten pals), which is Discord's cap on the value
+  of a single suggestion. Longer lists still work if you type or paste
+  them.
 - No "signature" passive skills or numeric Support stat — 1.0's data
   doesn't expose per-species fixed passives the way the old source did; a
   small number of pals (24/288) have a special "base support" ability
