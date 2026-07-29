@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import discord
 
+from palbot.cogs.base_view import BaseView
 
-class PaginatorView(discord.ui.View):
+
+class PaginatorView(BaseView):
     def __init__(self, page: int = 0, timeout: float | None = 180):
         super().__init__(timeout=timeout)
         self.page = page

@@ -38,7 +38,7 @@ command).
 
 ### Reading a breeding-pair list
 
-Some pals have a *lot* of valid parent pairs — Felbat has 1175. Two things
+Some pals have a *lot* of valid parent pairs — Felbat has 1172. Two things
 keep that usable:
 
 - **Pairs are ranked easiest-first.** The ordering scores each parent by
@@ -74,6 +74,9 @@ real is NP-hard. Two visible consequences:
   collection the median answer is one to two steps.
 
 ## How breeding is calculated (1.0 mechanics)
+
+Two of the same species always breed true — a pair of Incineram Noct
+produces Incineram Noct, full stop. That rule sits above everything below.
 
 Every pal has a hidden **Combi Rank**. Given two parents, the target rank
 is `floor((rankA + rankB + 1) / 2)`, and the resulting pal is whichever pal

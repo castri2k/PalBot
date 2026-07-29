@@ -8,6 +8,7 @@ from discord.ext import commands
 
 from palbot import breeding, data, formatting
 from palbot.cogs import autocomplete
+from palbot.cogs.base_view import BaseView
 from palbot.cogs.paginator import PaginatorView
 from palbot.cogs.pairs_view import PairsPaginatorView, ShowBreedingCombosView
 from palbot.cogs.pal_picker import PalSearchModal, SearchPromptView, start_pal_search
@@ -20,6 +21,7 @@ PARENT_B_MODAL_TITLE = "Second parent pal name"
 async def send_pairs_for_target(interaction: discord.Interaction, target_id: str, *, edit: bool) -> None:
     target = data.get_pal(target_id)
     view = PairsPaginatorView(target, breeding.find_pairs_for_target(target_id))
+    view.bind(interaction)
     if edit:
         await interaction.response.edit_message(content=None, embed=view.embed(), view=view)
     else:
@@ -33,6 +35,7 @@ async def send_child_for_parents(
     child = breeding.compute_child(pal_a_id, pal_b_id)
     embed = formatting.breeding_result_embed(pal_a, pal_b, child)
     view = ShowBreedingCombosView(child["id"])
+    view.bind(interaction)
     if edit:
         await interaction.response.edit_message(content=None, embed=embed, view=view)
     else:
@@ -62,14 +65,16 @@ async def prompt_for_partner(
         return
 
     known = data.get_pal(known_parent_id)
+    view = SearchPromptView(PARENT_B_MODAL_TITLE, on_partner_picked, label="Pick the other parent")
+    view.bind(interaction)
     await interaction.response.send_message(
         f"Got **{known['name']}** as one parent. Now pick the other one:",
-        view=SearchPromptView(PARENT_B_MODAL_TITLE, on_partner_picked, label="Pick the other parent"),
+        view=view,
         ephemeral=True,
     )
 
 
-class BreedEntryView(discord.ui.View):
+class BreedEntryView(BaseView):
     def __init__(self):
         super().__init__(timeout=180)
 
@@ -168,9 +173,11 @@ class BreedingCog(commands.Cog):
             only_parent = resolved.get("parent_a") or resolved["parent_b"]
             await prompt_for_partner(interaction, only_parent["id"], send_modal=False)
         else:
+            view = BreedEntryView()
+            view.bind(interaction)
             await interaction.response.send_message(
                 "How do you want to breed?",
-                view=BreedEntryView(),
+                view=view,
                 ephemeral=True,
             )
 
@@ -250,6 +257,7 @@ class BreedingCog(commands.Cog):
         used_starters = sorted((data.PALS_BY_ID[i] for i in used_ids), key=lambda p: p["name"])
 
         view = PathView(goal, steps, len(owned_ids), used_starters)
+        view.bind(interaction)
         await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)
 
 

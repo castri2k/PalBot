@@ -13,6 +13,7 @@ from __future__ import annotations
 import discord
 
 from palbot import breeding, data, formatting
+from palbot.cogs.base_view import BaseView
 from palbot.cogs.paginator import PaginatorView
 
 
@@ -88,7 +89,7 @@ class PairsPaginatorView(PaginatorView):
         await interaction.response.edit_message(embed=self.embed(), view=self)
 
 
-class ShowBreedingCombosView(discord.ui.View):
+class ShowBreedingCombosView(BaseView):
     """A 'Show breeding combos' button attachable to any pal-overview embed."""
 
     def __init__(self, pal_id: str):
@@ -100,4 +101,5 @@ class ShowBreedingCombosView(discord.ui.View):
         target = data.get_pal(self.pal_id)
         pairs = breeding.find_pairs_for_target(self.pal_id)
         view = PairsPaginatorView(target, pairs)
+        view.bind(interaction)
         await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)

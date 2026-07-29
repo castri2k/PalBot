@@ -24,6 +24,7 @@ class PalInfoCog(commands.Cog):
 
         embed = formatting.pal_embed(pal)
         view = ShowBreedingCombosView(pal["id"])
+        view.bind(interaction)
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 

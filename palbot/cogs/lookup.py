@@ -52,6 +52,7 @@ class LookupCog(commands.Cog):
         view = ListPaginatorView(
             pals, lambda items, page: formatting.work_embed(work_key, items, min_level, page)
         )
+        view.bind(interaction)
         await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)
 
     @app_commands.command(name="egg", description="Show which pals can hatch from an egg type.")
@@ -69,6 +70,7 @@ class LookupCog(commands.Cog):
 
         pals = data.pals_from_egg(resolved)
         view = ListPaginatorView(pals, lambda items, page: formatting.egg_embed(resolved, items, page))
+        view.bind(interaction)
         await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)
 
     @app_commands.command(name="compare", description="Compare two pals' stats and work suitability side by side.")

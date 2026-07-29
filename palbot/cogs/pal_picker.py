@@ -13,6 +13,7 @@ from typing import Awaitable, Callable
 import discord
 
 from palbot import data
+from palbot.cogs.base_view import BaseView
 
 OnPicked = Callable[[discord.Interaction, str], Awaitable[None]]
 SEARCH_PAGE_SIZE = 25
@@ -29,7 +30,7 @@ class PalSearchModal(discord.ui.Modal):
         await self._on_query(interaction, str(self.query.value))
 
 
-class SearchPromptView(discord.ui.View):
+class SearchPromptView(BaseView):
     """A button that (re)opens the pal search modal.
 
     Used both to recover from a no-match search and to kick off a search from a
@@ -52,7 +53,7 @@ class SearchPromptView(discord.ui.View):
         await interaction.response.send_modal(PalSearchModal(self.modal_title, on_query))
 
 
-class PalPickerView(discord.ui.View):
+class PalPickerView(BaseView):
     def __init__(self, matches: list[dict], on_picked: OnPicked, page: int = 0):
         super().__init__(timeout=120)
         self.matches = matches
@@ -114,6 +115,7 @@ async def start_pal_search(
     matches = data.search_pals(query)
     if not matches:
         view = SearchPromptView(modal_title, on_picked)
+        view.bind(interaction)
         await interaction.response.edit_message(
             content=f"No pal found matching '{query}'. Try a different spelling.",
             embed=None,
@@ -122,4 +124,5 @@ async def start_pal_search(
         return
 
     view = PalPickerView(matches, on_picked)
+    view.bind(interaction)
     await interaction.response.edit_message(content=view.content(), embed=None, view=view)
