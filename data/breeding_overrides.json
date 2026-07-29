@@ -20,6 +20,11 @@
     "child": "BirdDragon_Ice"
   },
   {
+    "parent_a": "Deer",
+    "parent_b": "WindChimes",
+    "child": "Deer_Ground"
+  },
+  {
     "parent_a": "FairyDragon",
     "parent_b": "Serpent",
     "child": "FairyDragon_Water"
@@ -80,6 +85,11 @@
     "child": "RobinHood_Ground"
   },
   {
+    "parent_a": "SakuraSaurus",
+    "parent_b": "BluePlatypus",
+    "child": "SakuraSaurus_Water"
+  },
+  {
     "parent_a": "Serpent",
     "parent_b": "LazyCatfish",
     "child": "Serpent_Ground"
@@ -98,6 +108,11 @@
     "parent_a": "VolcanicMonster",
     "parent_b": "IceFox",
     "child": "VolcanicMonster_Ice"
+  },
+  {
+    "parent_a": "WindChimes",
+    "parent_b": "MopBaby",
+    "child": "WindChimes_Ice"
   },
   {
     "parent_a": "IceHorse",
@@ -283,5 +298,10 @@
     "parent_a": "VolcanicMonster_Ice",
     "parent_b": "VolcanicMonster_Ice",
     "child": "VolcanicMonster_Ice"
+  },
+  {
+    "parent_a": "WindChimes_Ice",
+    "parent_b": "WindChimes_Ice",
+    "child": "WindChimes_Ice"
   }
 ]

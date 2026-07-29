@@ -68,7 +68,7 @@ def pal_color(pal: dict) -> discord.Color:
 def pal_embed(pal: dict) -> discord.Embed:
     embed = discord.Embed(
         title=pal_display_title(pal),
-        description=clean_text(pal["long_description"]) or "No description available.",
+        description=clean_text(pal["description"]) or "No description available.",
         color=pal_color(pal),
     )
     embed.add_field(name="Type", value=" / ".join(pal["types"]), inline=True)
@@ -82,12 +82,13 @@ def pal_embed(pal: dict) -> discord.Embed:
     embed.add_field(
         name="Base Stats",
         value=(
+            f"HP: **{stats['hp']}**\n"
             f"Melee Attack: **{stats['melee_attack']}**\n"
             f"Ranged Attack: **{stats['shot_attack']}**\n"
             f"Defense: **{stats['defense']}**\n"
             f"Support: **{stats['support']}**"
         ),
-        inline=False,
+        inline=True,
     )
 
     if pal["work_suitability"]:
@@ -97,9 +98,33 @@ def pal_embed(pal: dict) -> discord.Embed:
         )
     else:
         lines = "None"
-    embed.add_field(name="Work Suitability", value=lines, inline=False)
+    embed.add_field(name="Work Suitability", value=lines, inline=True)
 
-    embed.set_footer(text="Data: PalworldDataTools/PalworldApi (MIT)")
+    partner = pal["partner_skill"]
+    embed.add_field(
+        name=f"Partner Skill: {partner['title']}",
+        value=clean_text(partner["description"]) or "—",
+        inline=False,
+    )
+
+    if pal["passive_skills"]:
+        embed.add_field(name="Passive Skill", value=", ".join(pal["passive_skills"]), inline=False)
+
+    if pal["active_skills"]:
+        lines = "\n".join(
+            f"Lv{s['level_learned']} **{s['name']}** — {s['category']}/{s['element_type']}, "
+            f"Power {s['power']}, CD {s['cooldown']}s"
+            for s in pal["active_skills"]
+        )
+        embed.add_field(name="Active Skills", value=lines, inline=False)
+
+    if pal["item_drops"]:
+        lines = "\n".join(
+            f"{d['item_name']} ×{d['min']}-{d['max']} ({d['drop_rate']}%)" for d in pal["item_drops"]
+        )
+        embed.add_field(name="Drops", value=lines, inline=False)
+
+    embed.set_footer(text="Data: blaynem/paldex (MIT)")
     return embed
 
 
@@ -134,5 +159,5 @@ def breeding_pairs_embed(target: dict, pairs: list[tuple[dict, dict]], page: int
     if chunk:
         lines = "\n".join(f"{a['name']} + {b['name']}" for a, b in chunk)
         embed.add_field(name=f"Page {page + 1}/{total_pages}", value=lines, inline=False)
-    embed.set_footer(text="Data: PalworldDataTools/PalworldApi (MIT)")
+    embed.set_footer(text="Data: blaynem/paldex (MIT)")
     return embed
