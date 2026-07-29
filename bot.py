@@ -6,6 +6,8 @@ import discord
 from discord.ext import commands
 from dotenv import load_dotenv
 
+from palbot import data
+
 load_dotenv()
 
 TOKEN = os.getenv("DISCORD_TOKEN")
@@ -19,6 +21,8 @@ class PalBot(commands.Bot):
         super().__init__(command_prefix="!", intents=discord.Intents.default())
 
     async def setup_hook(self) -> None:
+        data.warm_breeding_cache()
+
         for extension in EXTENSIONS:
             await self.load_extension(extension)
 

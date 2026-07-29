@@ -25,8 +25,9 @@ def test_self_breeding_common_pal_returns_itself():
 def test_override_child_excluded_from_formula_pool():
     # Relaxaurus Lux can only be produced via its unique combination, never
     # as the "closest combi rank" result of an unrelated pairing.
-    assert "LazyDragon_Electric" in data.OVERRIDE_CHILD_IDS
-    assert all(p["id"] != "LazyDragon_Electric" for p in data.BREEDABLE_POOL)
+    lux_id = pal_id("Relaxaurus Lux")
+    assert lux_id in data.OVERRIDE_CHILD_IDS
+    assert all(p["id"] != lux_id for p in data.BREEDABLE_POOL)
 
 
 def test_find_pairs_for_target_includes_known_pair():
@@ -52,3 +53,18 @@ def test_search_pals_ranks_exact_and_prefix_first():
 
 def test_search_pals_is_case_insensitive():
     assert data.search_pals("RELAXAURUS")[0]["name"] == "Relaxaurus"
+
+
+def test_formula_tie_break_matches_verified_in_game_example():
+    # Turtacle (2410) + Aegidron (30) -> target 1220, exactly tied between
+    # Quivern (1210) and Nitemary (1230); documented real in-game result is
+    # Nitemary, i.e. ties break toward the HIGHER combi rank.
+    child = breeding.compute_child(pal_id("Turtacle"), pal_id("Aegidron"))
+    assert child["name"] == "Nitemary"
+
+
+def test_total_pal_count_reflects_1_0_roster():
+    # Palworld 1.0 (July 2026) brought the Paldeck to 204 base species + 84
+    # elemental/regional variants; regression guard against silently
+    # reverting to a stale pre-1.0 dataset (137 pals).
+    assert len(data.all_pals()) == 288

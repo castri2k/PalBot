@@ -62,32 +62,27 @@ def pal_display_title(pal: dict) -> str:
 
 
 def pal_color(pal: dict) -> discord.Color:
+    if not pal["types"]:
+        return DEFAULT_COLOR
     return TYPE_COLORS.get(pal["types"][0], DEFAULT_COLOR)
 
 
 def pal_embed(pal: dict) -> discord.Embed:
     embed = discord.Embed(
         title=pal_display_title(pal),
-        description=clean_text(pal["description"]) or "No description available.",
+        description=clean_text(pal.get("description", "")) or "No description available.",
         color=pal_color(pal),
     )
-    embed.add_field(name="Type", value=" / ".join(pal["types"]), inline=True)
+    embed.add_field(name="Type", value=" / ".join(pal["types"]) or "Unknown", inline=True)
     embed.add_field(name="Rarity", value=str(pal["rarity"]), inline=True)
     embed.add_field(name="Size", value=pal["size"], inline=True)
-    embed.add_field(name="Price", value=f"₽{pal['price']:,}", inline=True)
     embed.add_field(name="Combi Rank", value=str(pal["combi_rank"]), inline=True)
-    embed.add_field(name="Male Ratio", value=f"{pal['male_probability']:g}%", inline=True)
+    embed.add_field(name="Nocturnal", value="Yes" if pal["nocturnal"] else "No", inline=True)
 
     stats = pal["stats"]
     embed.add_field(
         name="Base Stats",
-        value=(
-            f"HP: **{stats['hp']}**\n"
-            f"Melee Attack: **{stats['melee_attack']}**\n"
-            f"Ranged Attack: **{stats['shot_attack']}**\n"
-            f"Defense: **{stats['defense']}**\n"
-            f"Support: **{stats['support']}**"
-        ),
+        value=(f"HP: **{stats['hp']}**\nAttack: **{stats['attack']}**\nDefense: **{stats['defense']}**"),
         inline=True,
     )
 
@@ -101,30 +96,34 @@ def pal_embed(pal: dict) -> discord.Embed:
     embed.add_field(name="Work Suitability", value=lines, inline=True)
 
     partner = pal["partner_skill"]
-    embed.add_field(
-        name=f"Partner Skill: {partner['title']}",
-        value=clean_text(partner["description"]) or "—",
-        inline=False,
-    )
-
-    if pal["passive_skills"]:
-        embed.add_field(name="Passive Skill", value=", ".join(pal["passive_skills"]), inline=False)
+    if partner.get("title"):
+        embed.add_field(
+            name=f"Partner Skill: {partner['title']}",
+            value=clean_text(partner.get("description", "")) or "—",
+            inline=False,
+        )
 
     if pal["active_skills"]:
         lines = "\n".join(
-            f"Lv{s['level_learned']} **{s['name']}** — {s['category']}/{s['element_type']}, "
-            f"Power {s['power']}, CD {s['cooldown']}s"
+            f"Lv{s['level_learned']} **{s['name']}**"
+            + (f" — {s['element']}, Power {s['power']}, CD {s['cooldown_seconds']}s" if "power" in s else "")
             for s in pal["active_skills"]
         )
         embed.add_field(name="Active Skills", value=lines, inline=False)
 
-    if pal["item_drops"]:
-        lines = "\n".join(
-            f"{d['item_name']} ×{d['min']}-{d['max']} ({d['drop_rate']}%)" for d in pal["item_drops"]
-        )
-        embed.add_field(name="Drops", value=lines, inline=False)
+    if pal["drops"]:
+        embed.add_field(name="Drops", value=", ".join(pal["drops"]), inline=False)
 
-    embed.set_footer(text="Data: blaynem/paldex (MIT)")
+    if pal["ranch_produce"]:
+        embed.add_field(name="Ranch Produce", value=", ".join(pal["ranch_produce"]), inline=True)
+
+    if pal["eggs"]:
+        embed.add_field(name="Hatches From", value=", ".join(pal["eggs"]), inline=True)
+
+    if pal["get_via"]:
+        embed.add_field(name="How to Obtain", value="\n".join(f"• {g}" for g in pal["get_via"][:5]), inline=False)
+
+    embed.set_footer(text="Data: beliarance/palworld-kb — Palworld 1.0")
     return embed
 
 
@@ -159,5 +158,5 @@ def breeding_pairs_embed(target: dict, pairs: list[tuple[dict, dict]], page: int
     if chunk:
         lines = "\n".join(f"{a['name']} + {b['name']}" for a, b in chunk)
         embed.add_field(name=f"Page {page + 1}/{total_pages}", value=lines, inline=False)
-    embed.set_footer(text="Data: blaynem/paldex (MIT)")
+    embed.set_footer(text="Data: beliarance/palworld-kb — Palworld 1.0")
     return embed

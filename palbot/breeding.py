@@ -1,12 +1,18 @@
-"""Palworld breeding engine.
+"""Palworld breeding engine (1.0 mechanics).
 
-Formula (matches the game / PalworldDataTools' PalworldApi reference
-implementation): a child's rank is the mean of its parents' Combi Ranks;
-the resulting pal is whichever pal in the breedable pool has the Combi
-Rank closest to that mean, ties broken by lowest Paldeck (zukan) index.
-A fixed set of "unique breeding combinations" override this for specific
-parent pairs (e.g. Relaxaurus + Sparkit -> Relaxaurus Lux) and take
-priority over the formula.
+Formula: a child's target rank is floor((parentA_rank + parentB_rank + 1) / 2);
+the resulting pal is whichever pal in the breedable pool has the Combi Rank
+closest to that target, ties broken toward the HIGHER Combi Rank (verified
+in-game example: Turtacle 2410 + Aegidron 30 -> target 1220, tied between
+Quivern 1210 and Nitemary 1230, real result is Nitemary). Some pre-1.0
+guides claim ties instead go to the lower Paldeck index -- that appears to
+be outdated, but isn't independently re-verified here either, so treat
+exact ties as the least certain part of this engine.
+
+A fixed set of "special breeding combinations" override this for specific
+parent pairs (e.g. Relaxaurus + Sparkit -> Relaxaurus Lux, or a pal that's
+only obtainable by pairing two of itself) and take priority over the
+formula. Source: data/breeding_overrides.json (see scripts/build_data.py).
 """
 
 from __future__ import annotations
@@ -14,8 +20,8 @@ from __future__ import annotations
 from palbot import data
 
 
-def _tie_break_key(pal: dict) -> tuple[int, str]:
-    return (pal["zukan_index"], pal["zukan_suffix"])
+def _tie_break_key(pal: dict) -> int:
+    return pal["combi_rank"]
 
 
 def compute_child_id(pal_a_id: str, pal_b_id: str) -> str:
@@ -25,11 +31,11 @@ def compute_child_id(pal_a_id: str, pal_b_id: str) -> str:
 
     rank_a = data.PALS_BY_ID[pal_a_id]["combi_rank"]
     rank_b = data.PALS_BY_ID[pal_b_id]["combi_rank"]
-    mean = (rank_a + rank_b) / 2.0
+    target = (rank_a + rank_b + 1) // 2
 
-    best_distance = min(abs(p["combi_rank"] - mean) for p in data.BREEDABLE_POOL)
-    closest = [p for p in data.BREEDABLE_POOL if abs(p["combi_rank"] - mean) == best_distance]
-    return min(closest, key=_tie_break_key)["id"]
+    best_distance = min(abs(p["combi_rank"] - target) for p in data.BREEDABLE_POOL)
+    closest = [p for p in data.BREEDABLE_POOL if abs(p["combi_rank"] - target) == best_distance]
+    return max(closest, key=_tie_break_key)["id"]
 
 
 def compute_child(pal_a_id: str, pal_b_id: str) -> dict:

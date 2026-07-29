@@ -95,3 +95,8 @@ def pairs_that_produce(target_id: str) -> list[tuple[str, str]]:
         _PAIRS_BY_TARGET = _all_breeding_pairs()
 
     return _PAIRS_BY_TARGET.get(target_id, [])
+
+
+def warm_breeding_cache() -> None:
+    """Precompute the full pairing table up front so the first /breed lookup isn't slow."""
+    pairs_that_produce(ALL_PAL_IDS[0])
